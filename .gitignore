@@ -1,0 +1,17 @@
+.gradle/
+build/
+**/build/
+*.log
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.fleet/
+
+# Kotlin / Native
+.kotlin/
+kotlin-js-store/
+
+# OS
+.DS_Store
