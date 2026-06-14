@@ -11,7 +11,7 @@ build/
 
 # Kotlin / Native
 .kotlin/
-kotlin-js-store/
+# kotlin-js-store/yarn.lock is committed for reproducible JS builds in CI.
 
 # OS
 .DS_Store

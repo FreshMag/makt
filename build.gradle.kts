@@ -3,7 +3,6 @@ plugins {
 }
 
 group = "dev.makt"
-version = "0.1.0"
 
 repositories {
     mavenCentral()
@@ -13,8 +12,17 @@ kotlin {
     jvm()
 
     js(IR) {
+        outputModuleName.set("makt")
         nodejs()
-        browser()
+        browser {
+            commonWebpackConfig {
+                // Expose the @JsExport API as a UMD global named `makt`, so the
+                // playground can call `makt.evaluate(...)` from a plain <script>.
+                output?.library = "makt"
+                output?.libraryTarget = "umd"
+            }
+        }
+        binaries.executable()
     }
 
     // Native targets — the common code is pure Kotlin, so these compile without

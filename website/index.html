@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MAKT Playground</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --panel: #171a23;
+      --border: #2a2f3a;
+      --text: #e6e9ef;
+      --muted: #8b93a7;
+      --accent: #6ea8fe;
+      --ok: #5ad19a;
+      --err: #ff6b6b;
+      --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      line-height: 1.5;
+    }
+    header {
+      padding: 24px 20px 8px;
+      max-width: 980px;
+      margin: 0 auto;
+    }
+    h1 { margin: 0; font-size: 1.6rem; }
+    h1 small { color: var(--muted); font-weight: 400; font-size: 0.9rem; }
+    .tagline { color: var(--muted); margin: 4px 0 0; }
+    main {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 12px 20px 48px;
+      display: grid;
+      gap: 16px;
+    }
+    .examples { display: flex; flex-wrap: wrap; gap: 8px; }
+    .examples button {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    .examples button:hover { border-color: var(--accent); color: var(--accent); }
+    .editor {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 760px) { .editor { grid-template-columns: 1fr; } }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .panel-header {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    textarea {
+      width: 100%;
+      min-height: 280px;
+      resize: vertical;
+      border: 0;
+      outline: none;
+      background: transparent;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 0.95rem;
+      padding: 12px;
+      tab-size: 4;
+    }
+    #output {
+      margin: 0;
+      padding: 12px;
+      font-family: var(--mono);
+      font-size: 0.95rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+      min-height: 280px;
+      overflow: auto;
+    }
+    .count { color: var(--ok); }
+    .error { color: var(--err); }
+    .controls { display: flex; gap: 12px; align-items: center; }
+    .run {
+      background: var(--accent);
+      color: #0b0d13;
+      border: 0;
+      border-radius: 8px;
+      padding: 10px 18px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .run:hover { filter: brightness(1.08); }
+    .hint { color: var(--muted); font-size: 0.85rem; }
+    footer {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 0 20px 40px;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+    a { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>MAKT Playground <small id="version"></small></h1>
+    <p class="tagline">Make A Konfigurable Tree — write a program, materialize the set.</p>
+  </header>
+
+  <main>
+    <div class="examples" id="examples"></div>
+
+    <div class="editor">
+      <div class="panel">
+        <div class="panel-header">
+          <span>Source</span>
+          <span class="hint">Ctrl/⌘ + Enter to run</span>
+        </div>
+        <textarea id="source" spellcheck="false"></textarea>
+      </div>
+      <div class="panel">
+        <div class="panel-header">
+          <span>Result</span>
+          <span class="count" id="count"></span>
+        </div>
+        <pre id="output">Loading engine…</pre>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="run" id="run" disabled>Run</button>
+      <span class="hint">Runs entirely in your browser — no server.</span>
+    </div>
+  </main>
+
+  <footer>
+    <p>
+      MAKT is a Kotlin Multiplatform library.
+      See the <a href="https://github.com/FreshMag/makt">source &amp; docs</a>.
+    </p>
+  </footer>
+
+  <script src="./version.js"></script>
+  <script src="./makt.js"></script>
+  <script>
+    const EXAMPLES = {
+      "Bonds": "var x = {1, 2, 3}\nx + x",
+      "Days": "var day = {'mon', 'tue', 'wed'}\n'Today is ' + day",
+      "Macro": "def plus_minus(x, y):\n    {x + y, x - y}\nplus_minus({1, 2}, {3, 4})",
+      "Permutations": "[1, 2, 3].permutations()",
+      "Anagrams": "def combinated(a, b):\n    (a + b).chars().permutations().join(\"\")\ncombinated(\"ab\", \"c\")",
+      "List + Spread": "var xs = [10, 20]\n*xs + {1, 2}"
+    };
+
+    const sourceEl = document.getElementById("source");
+    const outputEl = document.getElementById("output");
+    const countEl = document.getElementById("count");
+    const runEl = document.getElementById("run");
+    const examplesEl = document.getElementById("examples");
+    const versionEl = document.getElementById("version");
+
+    if (typeof window.MAKT_VERSION === "string") {
+      versionEl.textContent = "v" + window.MAKT_VERSION;
+    }
+
+    Object.entries(EXAMPLES).forEach(([name, code]) => {
+      const b = document.createElement("button");
+      b.textContent = name;
+      b.addEventListener("click", () => { sourceEl.value = code; run(); });
+      examplesEl.appendChild(b);
+    });
+
+    function run() {
+      if (typeof makt === "undefined" || typeof makt.evaluate !== "function") {
+        outputEl.textContent = "Engine not loaded.";
+        outputEl.className = "error";
+        return;
+      }
+      const result = makt.evaluate(sourceEl.value);
+      if (result.ok) {
+        outputEl.className = "";
+        const values = Array.from(result.values);
+        countEl.textContent = values.length + (values.length === 1 ? " value" : " values");
+        outputEl.textContent = values.length
+          ? "{\n  " + values.join(",\n  ") + "\n}"
+          : "{ }  (empty set)";
+      } else {
+        outputEl.className = "error";
+        countEl.textContent = "";
+        outputEl.textContent = result.error;
+      }
+    }
+
+    runEl.addEventListener("click", run);
+    sourceEl.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); run(); }
+    });
+
+    // Enable once the bundle global is available.
+    function ready() {
+      if (typeof makt !== "undefined" && typeof makt.evaluate === "function") {
+        runEl.disabled = false;
+        sourceEl.value = EXAMPLES["Bonds"];
+        run();
+      } else {
+        outputEl.textContent = "Failed to load the MAKT engine (makt.js).";
+        outputEl.className = "error";
+      }
+    }
+    window.addEventListener("load", ready);
+  </script>
+</body>
+</html>
